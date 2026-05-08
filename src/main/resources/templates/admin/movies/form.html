@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phim - Smart Cinema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color:#f5f5f5; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; }
+        .sidebar { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh;
+                   padding:20px 0; position:fixed; width:250px; left:0; top:0; z-index:100; }
+        .sidebar-brand { color:white; padding:20px; text-align:center; font-size:20px; font-weight:700; margin-bottom:30px; }
+        .sidebar-nav { list-style:none; padding:0; margin:0; }
+        .sidebar-nav a { color:rgba(255,255,255,0.8); display:block; padding:12px 20px;
+                         text-decoration:none; transition:all .3s; border-left:3px solid transparent; }
+        .sidebar-nav a:hover { color:white; background-color:rgba(255,255,255,0.1); border-left-color:white; }
+        .main-content { margin-left:250px; padding:20px; }
+        .top-navbar { background:white; padding:15px 20px; border-bottom:1px solid #e0e0e0;
+                      margin-bottom:20px; border-radius:5px; box-shadow:0 2px 4px rgba(0,0,0,.1);
+                      display:flex; justify-content:space-between; align-items:center; }
+        .admin-title { font-size:22px; font-weight:700; color:#333; margin:0; }
+        .card { border:none; box-shadow:0 2px 8px rgba(0,0,0,.1); border-radius:10px; margin-bottom:20px; }
+        .form-label { font-weight:600; }
+        .required-star { color:#dc3545; }
+        .form-control:focus, .form-select:focus { border-color:#667eea; box-shadow:0 0 0 .2rem rgba(102,126,234,.25); }
+        .btn-primary { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); border:none; }
+        .btn-primary:hover { background:linear-gradient(135deg,#5568d3 0%,#68428f 100%); }
+        select[multiple] { height:140px; }
+    </style>
+</head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+    <div class="main-content flex-grow-1">
+        <div class="top-navbar">
+            <h1 class="admin-title"
+                th:text="${movie.id == null} ? '🎬 Thêm Phim Mới' : '🎬 Sửa Phim'"></h1>
+            <span style="color:#999;font-size:14px;"
+                  th:text="${#temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}"></span>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+                    <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <form th:object="${movie}"
+                      th:action="${movie.id == null} ? @{/admin/movies} : @{/admin/movies/{id}(id=${movie.id})}"
+                      method="post" novalidate id="movieForm">
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tên Phim <span class="required-star">*</span></label>
+                            <input type="text" class="form-control" th:field="*{title}"
+                                   placeholder="Nhập tên phim..." maxlength="200" required>
+                            <div class="invalid-feedback">Tên phim không được để trống.</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Tên Gốc</label>
+                            <input type="text" class="form-control" th:field="*{originalTitle}"
+                                   placeholder="Tên gốc (nếu có)..." maxlength="200">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Ngày Khởi Chiếu <span class="required-star">*</span></label>
+                            <input type="date" class="form-control" name="releaseDate"
+                                   th:value="${movie.releaseDate != null ? #temporals.format(movie.releaseDate,'yyyy-MM-dd') : ''}"
+                                   required>
+                            <div class="invalid-feedback">Ngày khởi chiếu không được để trống.</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Thời Lượng (phút) <span class="required-star">*</span></label>
+                            <input type="number" class="form-control" th:field="*{durationMinutes}"
+                                   min="1" max="600" required>
+                            <div class="invalid-feedback">Thời lượng phải lớn hơn 0.</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Trạng Thái <span class="required-star">*</span></label>
+                            <select class="form-select" th:field="*{status}" required>
+                                <option value="">-- Chọn trạng thái --</option>
+                                <option value="UPCOMING">Sắp Chiếu</option>
+                                <option value="NOW_SHOWING">Đang Chiếu</option>
+                                <option value="ENDED">Kết Thúc</option>
+                            </select>
+                            <div class="invalid-feedback">Vui lòng chọn trạng thái.</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Đạo Diễn</label>
+                            <input type="text" class="form-control" th:field="*{director}"
+                                   placeholder="Tên đạo diễn..." maxlength="100">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Đánh Giá (0-10)</label>
+                            <input type="number" class="form-control" th:field="*{rating}"
+                                   step="0.1" min="0" max="10">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Độ Tuổi</label>
+                            <input type="text" class="form-control" th:field="*{rated}"
+                                   placeholder="P, C13, C16, C18..." maxlength="10">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Diễn Viên</label>
+                        <input type="text" class="form-control" th:field="*{cast}"
+                               placeholder="Tên các diễn viên chính, cách nhau bởi dấu phẩy...">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Thể Loại</label>
+                        <select class="form-select" multiple th:field="*{genreIds}">
+                            <option th:each="genre : ${genres}"
+                                    th:value="${genre.id}"
+                                    th:text="${genre.name}"></option>
+                        </select>
+                        <div class="form-text">Giữ Ctrl (Windows) hoặc Cmd (Mac) để chọn nhiều thể loại.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mô Tả</label>
+                        <textarea class="form-control" th:field="*{description}" rows="4"
+                                  placeholder="Mô tả nội dung phim..."></textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">URL Poster</label>
+                            <input type="url" class="form-control" th:field="*{posterImageUrl}"
+                                   placeholder="https://...">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">URL Trailer</label>
+                            <input type="url" class="form-control" th:field="*{trailerUrl}"
+                                   placeholder="https://youtube.com/...">
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="/admin/movies" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay Lại
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Lưu Phim
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function () {
+        'use strict';
+        const form = document.getElementById('movieForm');
+        form.addEventListener('submit', function (e) {
+            if (!form.checkValidity()) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    })();
+</script>
+</body>
+</html>

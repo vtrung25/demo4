@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="sidebar" class="sidebar">
+    <div class="sidebar-brand">🎬 Smart Cinema</div>
+    <ul class="sidebar-nav">
+        <li><a th:href="@{/admin/dashboard}">
+            <i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+        <li><a th:href="@{/admin/movies}">
+            <i class="fas fa-film"></i> Quản Lý Phim</a></li>
+        <li><a th:href="@{/admin/genres}">
+            <i class="fas fa-tag"></i> Thể Loại</a></li>
+        <li><a th:href="@{/admin/theaters}">
+            <i class="fas fa-door-open"></i> Phòng Chiếu</a></li>
+        <li><a th:href="@{/admin/showtimes}">
+            <i class="fas fa-calendar-alt"></i> Suất Chiếu</a></li>
+        <li><a th:href="@{/admin/bookings}">
+            <i class="fas fa-ticket-alt"></i> Đặt Vé</a></li>
+        <li style="margin-top:30px;border-top:1px solid rgba(255,255,255,0.2);padding-top:20px;">
+            <a th:href="@{/profile}" sec:authorize="isAuthenticated()">
+                <i class="fas fa-user-circle"></i> Hồ Sơ Cá Nhân
+            </a>
+        </li>
+        <li>
+            <form method="POST" th:action="@{/logout}" style="padding:0;">
+                <button type="submit"
+                        style="width:100%;text-align:left;background:none;border:none;
+                               color:rgba(255,255,255,0.8);padding:12px 20px;cursor:pointer;">
+                    <i class="fas fa-sign-out-alt"></i> Đăng Xuất
+                </button>
+            </form>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

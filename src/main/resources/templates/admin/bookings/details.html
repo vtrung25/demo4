@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi Tiết Đặt Vé - Smart Cinema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color:#f5f5f5; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; }
+        .sidebar { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh;
+                   padding:20px 0; position:fixed; width:250px; left:0; top:0; z-index:100; }
+        .sidebar-brand { color:white; padding:20px; text-align:center; font-size:20px; font-weight:700; margin-bottom:30px; }
+        .sidebar-nav { list-style:none; padding:0; margin:0; }
+        .sidebar-nav a { color:rgba(255,255,255,0.8); display:block; padding:12px 20px;
+                         text-decoration:none; transition:all .3s; border-left:3px solid transparent; }
+        .sidebar-nav a:hover { color:white; background-color:rgba(255,255,255,0.1); border-left-color:white; }
+        .main-content { margin-left:250px; padding:20px; }
+        .top-navbar { background:white; padding:15px 20px; border-bottom:1px solid #e0e0e0;
+                      margin-bottom:20px; border-radius:5px; box-shadow:0 2px 4px rgba(0,0,0,.1);
+                      display:flex; justify-content:space-between; align-items:center; }
+        .admin-title { font-size:22px; font-weight:700; color:#333; margin:0; }
+        .card { border:none; box-shadow:0 2px 8px rgba(0,0,0,.1); border-radius:10px; margin-bottom:20px; }
+        .form-label { font-weight:600; }
+        .info-label { font-weight:600; color:#666; font-size:13px; text-transform:uppercase; letter-spacing:.5px; }
+        .info-value { font-size:15px; }
+    </style>
+</head>
+<body>
+<div class="d-flex">
+    <div th:replace="~{admin/fragments/sidebar :: sidebar}"></div>
+
+    <div class="main-content flex-grow-1">
+        <div class="top-navbar">
+            <h1 class="admin-title"
+                th:text="'🎟️ Đặt Vé #' + (${booking != null} ? ${booking.id} : '')">Chi Tiết Đặt Vé</h1>
+            <a href="/admin/bookings" class="btn btn-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i> Quay Lại
+            </a>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${booking != null}">
+            <!-- Booking Info -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Thông Tin Đặt Vé</h5>
+                    <span class="badge fs-6"
+                          th:classappend="${booking.status == 'CONFIRMED'} ? 'bg-success' :
+                                         (${booking.status == 'PENDING'} ? 'bg-warning text-dark' : 'bg-secondary')"
+                          th:text="${booking.status == 'CONFIRMED'} ? 'Đã Thanh Toán' :
+                                   (${booking.status == 'PENDING'} ? 'Chờ Thanh Toán' : 'Đã Hủy')">
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-3">
+                            <div class="info-label">User ID</div>
+                            <div class="info-value" th:text="${booking.userId}"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-label">Suất Chiếu ID</div>
+                            <div class="info-value" th:text="${booking.showtimeId}"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-label">Ghế Đặt</div>
+                            <div class="info-value fw-bold" th:text="${booking.seatLabelsDisplay}"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="info-label">Tổng Tiền</div>
+                            <div class="info-value text-success fw-bold"
+                                 th:text="${#numbers.formatDecimal(booking.totalPrice,0,'COMMA',0,'POINT')} + ' ₫'"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-label">Ngày Đặt</div>
+                            <div class="info-value"
+                                 th:text="${#temporals.format(booking.createdAt,'dd/MM/yyyy HH:mm:ss')}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tickets -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Danh Sách Vé</h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${tickets == null or #lists.isEmpty(tickets)}"
+                         class="alert alert-warning mb-0">
+                        Đặt vé này chưa có vé nào.
+                    </div>
+                    <div th:unless="${tickets == null or #lists.isEmpty(tickets)}"
+                         class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Mã Vé</th>
+                                <th>Ghế</th>
+                                <th>Trạng Thái</th>
+                                <th>Giá</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ticket : ${tickets}">
+                                <td><code th:text="${ticket.ticketCode}"></code></td>
+                                <td><strong th:text="${ticket.seatLabel}"></strong></td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${ticket.status == 'VALID'} ? 'bg-success' : 'bg-secondary'"
+                                          th:text="${ticket.status == 'VALID'} ? 'Hợp Lệ' : 'Đã Hủy'"></span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(ticket.price,0,'COMMA',0,'POINT')} + ' ₫'"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cancel Form -->
+            <div th:if="${booking.status != 'CANCELLED'}" class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-ban"></i> Hủy Đặt Vé</h5>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/admin/bookings/{id}/cancel(id=${booking.id})}"
+                          method="post" id="cancelForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Lý Do Hủy</label>
+                            <input type="text" class="form-control" name="reason"
+                                   placeholder="Nhập lý do hủy vé (có thể để trống)...">
+                        </div>
+                        <button type="submit" class="btn btn-danger"
+                                onclick="return confirm('Bạn chắc chắn muốn hủy đặt vé này?')">
+                            <i class="fas fa-ban"></i> Xác Nhận Hủy
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${booking == null and error == null}" class="alert alert-warning">
+            Không tìm thấy thông tin đặt vé.
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

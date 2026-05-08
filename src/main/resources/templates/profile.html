@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ Sơ Cá Nhân - Smart Cinema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --accent-color: #764ba2;
+            --text-dark: #2d3748;
+            --text-muted: #718096;
+            --bg-light: #f7fafc;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-dark);
+        }
+
+        .navbar { background: var(--primary-gradient); padding: 12px 0; }
+        .navbar-brand { font-weight: 700; font-size: 24px; }
+        .nav-link { color: #fff !important; margin: 0 10px; font-weight: 500; }
+
+        .profile-container { margin-top: 50px; margin-bottom: 50px; }
+        
+        .profile-card {
+            background: #fff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: none;
+        }
+
+        .profile-header {
+            background: var(--primary-gradient);
+            padding: 40px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .avatar-circle {
+            width: 120px;
+            height: 120px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 50px;
+            color: var(--accent-color);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .role-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .profile-body { padding: 40px; }
+
+        .nav-tabs-custom { border: none; margin-bottom: 30px; display: flex; justify-content: center; gap: 20px; }
+        .nav-tabs-custom .nav-link {
+            border: none;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 10px 25px;
+            border-radius: 12px;
+            transition: all 0.3s;
+        }
+        .nav-tabs-custom .nav-link.active {
+            background: var(--primary-gradient);
+            color: #fff !important;
+        }
+
+        .form-label { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+        .form-control { border-radius: 10px; padding: 12px; border: 2px solid #edf2f7; font-size: 14px; }
+        .form-control:focus { border-color: var(--accent-color); box-shadow: none; }
+
+        .btn-update {
+            background: var(--primary-gradient);
+            border: none;
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+        .btn-update:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(118, 75, 162, 0.3); }
+
+        .alert { border-radius: 12px; border: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/"><i class="fas fa-film me-2"></i>Smart Cinema</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="/">Trang Chủ</a></li>
+                <li class="nav-item" sec:authorize="hasRole('CUSTOMER')"><a class="nav-link" href="/bookings/my-bookings">Lịch Sử Đặt Vé</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" href="/admin/dashboard">Quản Trị</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container profile-container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div th:if="${success}" class="alert alert-success bg-success text-white mb-4">
+                <i class="fas fa-check-circle me-2"></i> <span th:text="${success}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger bg-danger text-white mb-4">
+                <i class="fas fa-exclamation-circle me-2"></i> <span th:text="${error}"></span>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="avatar-circle">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1" th:text="${user.username}">Username</h3>
+                    <div class="role-badge">
+                        <i class="fas fa-shield-alt me-1"></i> <span th:text="${user.role}">ROLE</span>
+                    </div>
+                </div>
+
+                <div class="profile-body">
+                    <!-- Personal Info Section -->
+                    <div class="mb-5">
+                        <h5 class="fw-bold mb-4"><i class="fas fa-info-circle me-2 text-primary"></i>Thông Tin Cá Nhân</h5>
+                        <form th:action="@{/profile/update}" method="post" th:object="${profileRequest}">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Họ và Tên</label>
+                                    <input type="text" th:field="*{fullName}" class="form-control" placeholder="Nhập họ tên">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Số điện thoại</label>
+                                    <input type="text" th:field="*{phone}" class="form-control" placeholder="Nhập số điện thoại">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" th:field="*{email}" class="form-control" placeholder="Nhập email">
+                                </div>
+                                <div class="col-12 mt-4">
+                                    <button type="submit" class="btn btn-update w-100">Cập Nhật Thông Tin</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <hr class="my-5 opacity-10">
+
+                    <!-- Password Section -->
+                    <div>
+                        <h5 class="fw-bold mb-4"><i class="fas fa-key me-2 text-primary"></i>Đổi Mật Khẩu</h5>
+                        <form th:action="@{/profile/change-password}" method="post" th:object="${passwordRequest}">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label">Mật khẩu cũ</label>
+                                    <input type="password" th:field="*{oldPassword}" class="form-control" required placeholder="Nhập mật khẩu hiện tại">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Mật khẩu mới</label>
+                                    <input type="password" th:field="*{newPassword}" class="form-control" required placeholder="Tối thiểu 6 ký tự">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Xác nhận mật khẩu mới</label>
+                                    <input type="password" th:field="*{confirmPassword}" class="form-control" required placeholder="Nhập lại mật khẩu mới">
+                                </div>
+                                <div class="col-12 mt-4">
+                                    <button type="submit" class="btn btn-update w-100" style="background: var(--text-dark);">Xác Nhận Đổi Mật Khẩu</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
